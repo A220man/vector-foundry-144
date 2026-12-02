@@ -4,7 +4,7 @@ Each round completes one feature or repair. Future items are planned, not implem
 
 ## Current round
 
-minimal-skeleton
+tiling-layout
 
 ## Roadmap
 
@@ -26,7 +26,7 @@ Tests: `scripts/smoke_test.sh`
 
 ### tiling-layout — Tiling Layout Engine
 
-Status: planned
+Status: in_progress
 
 Acceptance:
 - Split horizontally/vertically with ratio
@@ -34,6 +34,10 @@ Acceptance:
 - Focus management across panes
 - Workspace 1-9 per session
 - Pane tree serialization for persistence
+
+Implementation: `internal/daemon/daemon.go`
+
+Tests: `internal/daemon/layout_test.go`
 
 ### session-persistence — Session Persistence & Resurrection
 

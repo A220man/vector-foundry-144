@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_feature": "minimal-skeleton",
+  "current_feature": "tiling-layout",
   "features": [
     {
       "id": "minimal-skeleton",
@@ -31,7 +31,7 @@
     {
       "id": "tiling-layout",
       "title": "Tiling Layout Engine",
-      "status": "planned",
+      "status": "in_progress",
       "acceptance": [
         "Split horizontally/vertically with ratio",
         "Resize panes by dragging or keys",
@@ -39,8 +39,12 @@
         "Workspace 1-9 per session",
         "Pane tree serialization for persistence"
       ],
-      "implementation": [],
-      "tests": []
+      "implementation": [
+        "internal/daemon/daemon.go"
+      ],
+      "tests": [
+        "internal/daemon/layout_test.go"
+      ]
     },
     {
       "id": "session-persistence",

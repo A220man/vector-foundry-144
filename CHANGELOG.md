@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.9.0 — work-in-progress checkpoint
+
+Partial code published for continued development. Known issues: STATUS.md.
+
+## 1.8.0 — work-in-progress checkpoint (tiling-layout)
+
+Split panes in place: `splitPaneNode` no longer rebuilds the pane tree on each
+split, preserving sibling subtrees and `Parent` links. Added nested-split test.
+Go toolchain unavailable here; tests not run. Known issues: STATUS.md.
+
 ## 1.8.0 — work-in-progress checkpoint
 
 Partial code published for continued development. Known issues: STATUS.md.
