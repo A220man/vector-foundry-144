@@ -844,37 +844,43 @@ func (d *Daemon) handleSplitWindow(clientID string, conn *ipc.Conn, msg ipc.Mess
 	return conn.Send(resp)
 }
 
+// splitPaneNode replaces the leaf holding targetWindowID with a split of that
+// leaf and newWindow, in place. Only the nodes along the path to the target are
+// touched, so sibling subtrees and their Parent links stay intact instead of
+// being rebuilt on every split. The new split becomes a child of the target's
+// former parent; the returned node is the (possibly new) subtree root.
 func (d *Daemon) splitPaneNode(root *model.PaneNode, targetWindowID string, newWindow *model.Window, horizontal bool, ratio float64) *model.PaneNode {
 	if root == nil {
 		return &model.PaneNode{Leaf: newWindow}
 	}
 
 	if root.Leaf != nil && root.Leaf.ID == targetWindowID {
-		// Found target, create split
-		return &model.PaneNode{
+		// Found target, split it in place: the target leaf and the new leaf
+		// become children of a fresh split node.
+		splitNode := &model.PaneNode{
 			Split: &model.SplitNode{
 				Horizontal: horizontal,
 				Ratio:      splitRatio(ratio),
 				Children: [2]*model.PaneNode{
 					root,
-					{Leaf: newWindow},
+					{Leaf: newWindow, Parent: nil},
 				},
 			},
 		}
+		root.Parent = splitNode
+		splitNode.Split.Children[1].Parent = splitNode
+		return splitNode
 	}
 
 	if root.Split != nil {
-		// Recurse into children
-		newChildren := [2]*model.PaneNode{
-			d.splitPaneNode(root.Split.Children[0], targetWindowID, newWindow, horizontal, ratio),
-			d.splitPaneNode(root.Split.Children[1], targetWindowID, newWindow, horizontal, ratio),
-		}
-		return &model.PaneNode{
-			Split: &model.SplitNode{
-				Horizontal: root.Split.Horizontal,
-				Ratio:      root.Split.Ratio,
-				Children:   newChildren,
-			},
+		// Recurse only into the side that holds the target.
+		for i, child := range root.Split.Children {
+			if child == nil || !paneContains(child, targetWindowID) {
+				continue
+			}
+			root.Split.Children[i] = d.splitPaneNode(child, targetWindowID, newWindow, horizontal, ratio)
+			root.Split.Children[i].Parent = root
+			break
 		}
 	}
 

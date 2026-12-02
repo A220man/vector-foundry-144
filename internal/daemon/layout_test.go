@@ -118,3 +118,37 @@ func TestPaneTreeNodeCarriesFocusAndSplits(t *testing.T) {
 		t.Fatalf("window id = %q, want B", node.Split.Children[1].WindowID)
 	}
 }
+
+func TestSplitPaneNodeNestedPreservesOuterAndLinksParent(t *testing.T) {
+	d := &Daemon{}
+	// root: horizontal split [ A, B ] at ratio 0.3
+	root := split(true, 0.3, leaf("A"), leaf("B"))
+	root.Split.Children[0].Parent = root
+	root.Split.Children[1].Parent = root
+
+	// Split B vertically; the outer horizontal split and its ratio must survive.
+	got := d.splitPaneNode(root, "B", &model.Window{ID: "C"}, false, 0.5)
+
+	if got != root {
+		t.Fatal("nested split must reuse the existing root, not rebuild it")
+	}
+	if !got.Split.Horizontal || got.Split.Ratio != 0.3 {
+		t.Fatalf("outer split changed: horizontal=%v ratio=%v", got.Split.Horizontal, got.Split.Ratio)
+	}
+	inner := got.Split.Children[1]
+	if inner.Split == nil || inner.Split.Horizontal {
+		t.Fatalf("B must become a vertical split, got %+v", inner.Split)
+	}
+	if inner.Split.Ratio != 0.5 {
+		t.Fatalf("inner ratio = %v, want 0.5", inner.Split.Ratio)
+	}
+	if inner.Parent != root {
+		t.Fatal("inner split's Parent must point at the outer split")
+	}
+	if inner.Split.Children[0].Parent != inner || inner.Split.Children[1].Parent != inner {
+		t.Fatal("new leaves must point their Parent at the inner split")
+	}
+	if !paneContains(got, "A") || !paneContains(got, "B") || !paneContains(got, "C") {
+		t.Fatal("tree must contain A, B and C")
+	}
+}
