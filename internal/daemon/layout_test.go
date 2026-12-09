@@ -38,6 +38,51 @@ func TestSplitRatioDefaultsAndClamps(t *testing.T) {
 	}
 }
 
+func TestSplitRatioBoundaryValues(t *testing.T) {
+	// Exact boundary values should be preserved (they're within [0.1, 0.9])
+	if got := splitRatio(0.1); got != 0.1 {
+		t.Fatalf("splitRatio(0.1) = %v, want 0.1", got)
+	}
+	if got := splitRatio(0.9); got != 0.9 {
+		t.Fatalf("splitRatio(0.9) = %v, want 0.9", got)
+	}
+
+	// Values just inside boundaries should be preserved
+	if got := splitRatio(0.1001); got != 0.1001 {
+		t.Fatalf("splitRatio(0.1001) = %v, want 0.1001", got)
+	}
+	if got := splitRatio(0.8999); got != 0.8999 {
+		t.Fatalf("splitRatio(0.8999) = %v, want 0.8999", got)
+	}
+	// 0.9001 is just above 0.9, should be clamped to 0.9
+	if got := splitRatio(0.9001); got != 0.9 {
+		t.Fatalf("splitRatio(0.9001) = %v, want 0.9", got)
+	}
+	// 0.0998 is just below 0.1, should be clamped to 0.1
+	if got := splitRatio(0.0998); got != 0.1 {
+		t.Fatalf("splitRatio(0.0998) = %v, want 0.1", got)
+	}
+	// 0.9002 is above 0.9, should be clamped to 0.9
+	if got := splitRatio(0.9002); got != 0.9 {
+		t.Fatalf("splitRatio(0.9002) = %v, want 0.9", got)
+	}
+
+	// Extreme values should be clamped
+	if got := splitRatio(1.0); got != 0.9 {
+		t.Fatalf("splitRatio(1.0) = %v, want 0.9", got)
+	}
+	if got := splitRatio(2.0); got != 0.9 {
+		t.Fatalf("splitRatio(2.0) = %v, want 0.9", got)
+	}
+	// Negative values <= 0 go to 0.5 default
+	if got := splitRatio(-0.5); got != 0.5 {
+		t.Fatalf("splitRatio(-0.5) = %v, want 0.5", got)
+	}
+	if got := splitRatio(-10.0); got != 0.5 {
+		t.Fatalf("splitRatio(-10.0) = %v, want 0.5", got)
+	}
+}
+
 func TestSplitPaneNodeUsesUsableRatio(t *testing.T) {
 	d := &Daemon{}
 	root := leaf("window-1")
@@ -51,6 +96,74 @@ func TestSplitPaneNodeUsesUsableRatio(t *testing.T) {
 	}
 	if got.Split.Ratio != 0.5 {
 		t.Fatalf("ratio = %v, want 0.5 for an unset ratio", got.Split.Ratio)
+	}
+	if !paneContains(got, "window-1") || !paneContains(got, "window-2") {
+		t.Fatal("split must contain both panes")
+	}
+}
+
+func TestSplitPaneNodeUsesUsableRatioCustom(t *testing.T) {
+	d := &Daemon{}
+	root := leaf("window-1")
+	got := d.splitPaneNode(root, "window-1", &model.Window{ID: "window-2"}, true, 0.42)
+
+	if got.Split == nil {
+		t.Fatal("expected a split node")
+	}
+	if got.Split.Ratio != 0.42 {
+		t.Fatalf("ratio = %v, want 0.42", got.Split.Ratio)
+	}
+	if !paneContains(got, "window-1") || !paneContains(got, "window-2") {
+		t.Fatal("split must contain both panes")
+	}
+}
+
+func TestSplitPaneNodeUsesUsableRatioClamp(t *testing.T) {
+	d := &Daemon{}
+	root := leaf("window-1")
+	got := d.splitPaneNode(root, "window-1", &model.Window{ID: "window-2"}, true, 0.99)
+
+	if got.Split.Ratio != 0.9 {
+		t.Fatalf("ratio = %v, want clamped 0.9", got.Split.Ratio)
+	}
+	if !paneContains(got, "window-1") || !paneContains(got, "window-2") {
+		t.Fatal("split must contain both panes")
+	}
+}
+
+func TestSplitPaneNodeUsableRatioNegative(t *testing.T) {
+	d := &Daemon{}
+	root := leaf("window-1")
+	got := d.splitPaneNode(root, "window-1", &model.Window{ID: "window-2"}, true, -1)
+
+	if got.Split.Ratio != 0.5 {
+		t.Fatalf("ratio = %v, want 0.5 for negative ratio", got.Split.Ratio)
+	}
+	if !paneContains(got, "window-1") || !paneContains(got, "window-2") {
+		t.Fatal("split must contain both panes")
+	}
+}
+
+func TestSplitPaneNodeUsableRatioExtreme(t *testing.T) {
+	d := &Daemon{}
+	root := leaf("window-1")
+	got := d.splitPaneNode(root, "window-1", &model.Window{ID: "window-2"}, true, 100.0)
+
+	if got.Split.Ratio != 0.9 {
+		t.Fatalf("ratio = %v, want clamped 0.9 for extreme ratio", got.Split.Ratio)
+	}
+	if !paneContains(got, "window-1") || !paneContains(got, "window-2") {
+		t.Fatal("split must contain both panes")
+	}
+}
+
+func TestSplitPaneNodeUsableRatioZero(t *testing.T) {
+	d := &Daemon{}
+	root := leaf("window-1")
+	got := d.splitPaneNode(root, "window-1", &model.Window{ID: "window-2"}, true, 0)
+
+	if got.Split.Ratio != 0.5 {
+		t.Fatalf("ratio = %v, want 0.5 for zero ratio", got.Split.Ratio)
 	}
 	if !paneContains(got, "window-1") || !paneContains(got, "window-2") {
 		t.Fatal("split must contain both panes")
