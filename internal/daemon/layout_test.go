@@ -265,3 +265,18 @@ func TestSplitPaneNodeNestedPreservesOuterAndLinksParent(t *testing.T) {
 		t.Fatal("tree must contain A, B and C")
 	}
 }
+
+func TestSplitRatioBoundaryExact(t *testing.T) {
+	if got := splitRatio(0.1); got != 0.1 {
+		t.Fatalf("splitRatio(0.1) = %v, want 0.1", got)
+	}
+	if got := splitRatio(0.9); got != 0.9 {
+		t.Fatalf("splitRatio(0.9) = %v, want 0.9", got)
+	}
+	if got := splitRatio(0.1000001); got != 0.1000001 {
+		t.Fatalf("splitRatio(0.1000001) = %v, want 0.1000001", got)
+	}
+	if got := splitRatio(0.8999999); got != 0.8999999 {
+		t.Fatalf("splitRatio(0.8999999) = %v, want 0.8999999", got)
+	}
+}
