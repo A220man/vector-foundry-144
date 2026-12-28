@@ -280,3 +280,41 @@ func TestSplitRatioBoundaryExact(t *testing.T) {
 		t.Fatalf("splitRatio(0.8999999) = %v, want 0.8999999", got)
 	}
 }
+
+func TestSplitPaneNodeVerticalSplit(t *testing.T) {
+	d := &Daemon{}
+	root := leaf("window-1")
+	got := d.splitPaneNode(root, "window-1", &model.Window{ID: "window-2"}, false, 0.42)
+
+	if got.Split == nil {
+		t.Fatal("expected a split node")
+	}
+	if got.Split.Horizontal {
+		t.Fatal("expected vertical split, got horizontal")
+	}
+	if got.Split.Ratio != 0.42 {
+		t.Fatalf("ratio = %v, want 0.42", got.Split.Ratio)
+	}
+	if !paneContains(got, "window-1") || !paneContains(got, "window-2") {
+		t.Fatal("split must contain both panes")
+	}
+}
+
+func TestSplitPaneNodeVerticalSplitDefaultRatio(t *testing.T) {
+	d := &Daemon{}
+	root := leaf("window-1")
+	got := d.splitPaneNode(root, "window-1", &model.Window{ID: "window-2"}, false, 0)
+
+	if got.Split == nil {
+		t.Fatal("expected a split node")
+	}
+	if got.Split.Horizontal {
+		t.Fatal("expected vertical split, got horizontal")
+	}
+	if got.Split.Ratio != 0.5 {
+		t.Fatalf("ratio = %v, want 0.5 for unset vertical ratio", got.Split.Ratio)
+	}
+	if !paneContains(got, "window-1") || !paneContains(got, "window-2") {
+		t.Fatal("split must contain both panes")
+	}
+}
